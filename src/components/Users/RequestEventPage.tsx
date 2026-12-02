@@ -230,6 +230,15 @@ const RequestEventPage: React.FC = () => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedSuggestion, setSelectedSuggestion] = useState<string | null>(null);
   const [loadingAutoSuggest, setLoadingAutoSuggest] = useState(false);
+  const [showProceedReminder, setShowProceedReminder] = useState(false);
+  const [proceedCountdown, setProceedCountdown] = useState(5);
+
+  useEffect(() => {
+    if (!showProceedReminder || proceedCountdown <= 0) return;
+    const t = setTimeout(() => setProceedCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [showProceedReminder, proceedCountdown]);
+
   const [showRoomCapacities, setShowRoomCapacities] = useState(false);
   const [loadingRoomCapacities, setLoadingRoomCapacities] = useState(false);
   const [roomCapacities, setRoomCapacities] = useState<{ name: string; capacity: number | null; label: string }[]>([]);
@@ -3295,10 +3304,9 @@ const RequestEventPage: React.FC = () => {
             : 'Your event request has been sent for approval.'
         });
 
-        // Navigate to My Events page after successful submission
-        setTimeout(() => {
-          navigate('/users/my-events');
-        }, 1500); // Wait 1.5 seconds to show the success toast
+        // Show the compliance reminder; user is taken to My Events once it is dismissed
+        setProceedCountdown(5);
+        setShowProceedReminder(true);
       } else {
         throw new Error(lastResponse?.data?.message || 'Submission failed');
       }
@@ -4265,6 +4273,44 @@ const RequestEventPage: React.FC = () => {
 
   return (
     <div className="p-4 md:p-6 max-w-6xl mx-auto space-y-4 md:space-y-6">
+      {/* Post-submission compliance reminder (5s countdown before it can be dismissed) */}
+      <Dialog open={showProceedReminder} onOpenChange={() => { /* must use the button */ }}>
+        <DialogContent
+          className="sm:max-w-lg [&>button]:hidden"
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg">
+              <AlertTriangle className="w-5 h-5 text-amber-500" />
+              Important Reminder
+            </DialogTitle>
+            <DialogDescription className="sr-only">Event confirmation reminder</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-base text-gray-800 leading-relaxed">
+            <p>
+              Please <strong>coordinate with the PMO</strong> and confirm whether your event will proceed through the{' '}
+              <strong>My Events</strong> page, at least <strong>5–7 days before</strong> the scheduled event.
+            </p>
+            <p>
+              Click <strong>"Proceed with Event"</strong> on your submitted event, or cancel it if it will no longer take place.
+            </p>
+            <p className="text-red-600 font-medium">
+              If you do not respond, the system will automatically cancel your event 1 day before its scheduled date.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              disabled={proceedCountdown > 0}
+              onClick={() => { setShowProceedReminder(false); navigate('/users/my-events'); }}
+              className="w-full sm:w-auto"
+            >
+              {proceedCountdown > 0 ? `I understand (${proceedCountdown})` : 'I understand'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}

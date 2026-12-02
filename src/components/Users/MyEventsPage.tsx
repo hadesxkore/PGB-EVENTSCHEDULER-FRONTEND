@@ -185,6 +185,10 @@ interface Event {
 
   _id: string;
 
+  proceedConfirmed?: boolean;
+
+  proceedConfirmedAt?: string;
+
   eventTitle: string;
 
   requestor: string;
@@ -3176,6 +3180,33 @@ const MyEventsPage: React.FC = () => {
 
 
 
+  const [proceedingEventId, setProceedingEventId] = useState<string | null>(null);
+
+  // User confirms they intend to proceed. Compliance only - the Admin still approves.
+  const handleProceedWithEvent = async (event: Event) => {
+    setProceedingEventId(event._id);
+    try {
+      const token = localStorage.getItem('authToken');
+      const response = await axios.patch(
+        `${API_BASE_URL}/events/${event._id}/proceed`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (response.data?.success) {
+        toast.success('Marked as proceeding', {
+          description: 'The Admin has been notified. Your event still needs Admin approval.'
+        });
+        fetchMyEvents();
+      } else {
+        toast.error('Failed to confirm event');
+      }
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Failed to confirm event');
+    } finally {
+      setProceedingEventId(null);
+    }
+  };
+
   const handleOpenCancelEvent = (event: Event) => {
 
     setCancellingEvent(event);
@@ -5569,6 +5600,26 @@ const MyEventsPage: React.FC = () => {
                                 <Sparkles className="w-3 h-3" />
                                 Suggest Venue
                               </Button>
+                            )}
+                            {(event.status === 'submitted' || event.status === 'approved') && event.dynamicStatus !== 'completed' && (
+                              event.proceedConfirmed ? (
+                                <Badge variant="outline" className="gap-1 text-xs bg-emerald-50 text-emerald-700 border-emerald-200">
+                                  <CheckCircle className="w-3 h-3" />
+                                  Proceeding
+                                </Badge>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  disabled={proceedingEventId === event._id}
+                                  onClick={() => handleProceedWithEvent(event)}
+                                  className="gap-1 h-6 px-2.5 rounded-full text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white"
+                                >
+                                  {proceedingEventId === event._id
+                                    ? <Loader2 className="w-3 h-3 animate-spin" />
+                                    : <CheckCircle className="w-3 h-3" />}
+                                  Proceed with Event
+                                </Button>
+                              )
                             )}
                           </div>
                           <h3

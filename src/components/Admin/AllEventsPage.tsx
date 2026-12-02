@@ -1374,6 +1374,16 @@ const AllEventsPage: React.FC = () => {
                               <p className="font-semibold text-gray-900 truncate max-w-[180px]" title={event.eventTitle}>
                                 {event.eventTitle}
                               </p>
+                              {event.proceedConfirmed && event.status !== 'cancelled' && event.status !== 'completed' && (
+                                <Badge
+                                  variant="outline"
+                                  title={`Requestor confirmed they will proceed${event.proceedConfirmedAt ? ' on ' + format(new Date(event.proceedConfirmedAt), 'MMM dd, yyyy') : ''}. Awaiting Admin decision.`}
+                                  className="mt-1 gap-1 text-[10px] bg-emerald-50 text-emerald-700 border-emerald-300"
+                                >
+                                  <CheckCircle className="w-3 h-3" />
+                                  Will Proceed
+                                </Badge>
+                              )}
                             </div>
                           </TableCell>
                           <TableCell>

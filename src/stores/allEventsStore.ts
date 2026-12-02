@@ -6,6 +6,8 @@ const API_BASE_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}
 
 export interface Event {
   _id: string;
+  proceedConfirmed?: boolean;
+  proceedConfirmedAt?: string;
   eventTitle: string;
   requestor: string;
   requestorDepartment?: string;
