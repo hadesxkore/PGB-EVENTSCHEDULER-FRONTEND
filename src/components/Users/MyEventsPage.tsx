@@ -5601,7 +5601,8 @@ const MyEventsPage: React.FC = () => {
                                 Suggest Venue
                               </Button>
                             )}
-                            {(event.status === 'submitted' || event.status === 'approved') && event.dynamicStatus !== 'completed' && (
+                            {(event.status === 'submitted' || event.status === 'approved') && event.dynamicStatus !== 'completed'
+                              && new Date(event.createdAt) >= new Date('2026-12-02T00:00:00+08:00') && (
                               event.proceedConfirmed ? (
                                 <Badge variant="outline" className="gap-1 text-xs bg-emerald-50 text-emerald-700 border-emerald-200">
                                   <CheckCircle className="w-3 h-3" />
