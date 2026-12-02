@@ -65,7 +65,8 @@ import {
   Sparkles,
   Users,
   Wand2,
-  Ban
+  Ban,
+  List
 } from 'lucide-react';
 
 interface DepartmentRequirement {
@@ -229,6 +230,9 @@ const RequestEventPage: React.FC = () => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedSuggestion, setSelectedSuggestion] = useState<string | null>(null);
   const [loadingAutoSuggest, setLoadingAutoSuggest] = useState(false);
+  const [showRoomCapacities, setShowRoomCapacities] = useState(false);
+  const [loadingRoomCapacities, setLoadingRoomCapacities] = useState(false);
+  const [roomCapacities, setRoomCapacities] = useState<{ name: string; capacity: number | null; label: string }[]>([]);
   // ──────────────────────────────────────────────────────────────────────────
   const [loadingLocationRequirements, setLoadingLocationRequirements] = useState(false);
   const [loadingDepartmentRequirements, setLoadingDepartmentRequirements] = useState(false);
@@ -3779,6 +3783,62 @@ const RequestEventPage: React.FC = () => {
         });
       })
       .map((d) => d.toDateString());
+  };
+
+  // Load the list of rooms with their capacity (participants) so users know what number to enter.
+  const loadRoomCapacities = async () => {
+    setLoadingRoomCapacities(true);
+    try {
+      const token = localStorage.getItem('authToken');
+      const res = await fetch(`${API_BASE_URL}/location-requirements`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const allLocReqs: any[] = res.ok ? await res.json() : [];
+
+      const VENUE_MAX_CAPACITY: Record<string, number> = { "Bataan People's Center": 5000 };
+
+      const chairsFor = (locName: string): number => {
+        const candidates = allLocReqs.filter((doc: any) =>
+          Array.isArray(doc.locationNames)
+            ? doc.locationNames.includes(locName)
+            : doc.locationName === locName
+        );
+        if (candidates.length === 0) return 0;
+        const best = candidates.reduce((prev: any, cur: any) =>
+          (cur.locationNames?.length ?? 1) < (prev.locationNames?.length ?? 1) ? cur : prev
+        );
+        if (!Array.isArray(best.requirements)) return 0;
+        return best.requirements
+          .filter((r: any) => typeof r.name === 'string' && /chair/i.test(r.name))
+          .reduce((sum: number, r: any) => sum + (Number(r.quantity) || 0), 0);
+      };
+
+      const rows: { name: string; capacity: number | null; label: string }[] = [];
+      locationData.filter((l) => !l.isCustom).forEach((loc) => {
+        if (/Pavilion.*Kalayaan.*Section [ABC]$/i.test(loc.name)) return;
+        if (/Pavilion.*Kagitingan.*Section [ABC]$/i.test(loc.name)) {
+          rows.push({ name: loc.name, capacity: null, label: 'approx 50–100 participants' });
+          return;
+        }
+        if (/Pavilion.*Kagitingan.*Entire/i.test(loc.name)) {
+          rows.push({ name: loc.name, capacity: null, label: 'approx 150–300 participants' });
+          return;
+        }
+        const chairs = VENUE_MAX_CAPACITY[loc.name] ?? chairsFor(loc.name);
+        rows.push({
+          name: loc.name,
+          capacity: chairs > 0 ? chairs : null,
+          label: chairs > 0
+            ? `up to ${chairs.toLocaleString()} participants`
+            : 'capacity not set',
+        });
+      });
+      setRoomCapacities(rows);
+    } catch {
+      toast.error('Failed to load room capacities');
+    } finally {
+      setLoadingRoomCapacities(false);
+    }
   };
 
   // Fetch events from API then build suggestion list with booking status.
@@ -8804,6 +8864,36 @@ const RequestEventPage: React.FC = () => {
                   }}
                   className="h-9 bg-white border-gray-200 text-sm rounded-lg"
                 />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !showRoomCapacities;
+                    setShowRoomCapacities(next);
+                    if (next && roomCapacities.length === 0) loadRoomCapacities();
+                  }}
+                  className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-violet-600 hover:text-violet-700"
+                >
+                  <List className="w-3 h-3" />
+                  {showRoomCapacities ? 'Hide room capacities' : 'View room capacities'}
+                </button>
+                {showRoomCapacities && (
+                  <div className="mt-2 rounded-lg border border-gray-200 bg-white max-h-52 overflow-y-auto divide-y divide-gray-100">
+                    {loadingRoomCapacities ? (
+                      <div className="flex items-center justify-center gap-2 py-4 text-xs text-gray-400">
+                        <Loader2 className="w-3 h-3 animate-spin" /> Loading rooms…
+                      </div>
+                    ) : roomCapacities.length === 0 ? (
+                      <p className="py-4 text-center text-xs text-gray-400">No rooms found</p>
+                    ) : (
+                      roomCapacities.map((room) => (
+                        <div key={room.name} className="flex items-center justify-between gap-3 px-3 py-2">
+                          <span className="text-xs text-gray-700 truncate">{room.name}</span>
+                          <span className="text-xs font-medium text-violet-600 whitespace-nowrap">{room.label}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Date row */}
