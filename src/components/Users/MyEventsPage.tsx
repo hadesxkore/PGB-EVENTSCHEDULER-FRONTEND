@@ -3170,9 +3170,9 @@ const MyEventsPage: React.FC = () => {
 
       fetchMyEvents(); // Refresh the list
 
-    } catch (error) {
+    } catch (error: any) {
 
-      toast.error('Failed to delete event');
+      toast.error(error?.response?.data?.message || 'Failed to delete event');
 
     }
 

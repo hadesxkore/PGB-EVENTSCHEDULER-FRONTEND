@@ -231,7 +231,8 @@ const RequestEventPage: React.FC = () => {
   const [selectedSuggestion, setSelectedSuggestion] = useState<string | null>(null);
   const [loadingAutoSuggest, setLoadingAutoSuggest] = useState(false);
   const [showProceedReminder, setShowProceedReminder] = useState(false);
-  const [proceedCountdown, setProceedCountdown] = useState(5);
+  const PROCEED_REMINDER_SECONDS = 15;
+  const [proceedCountdown, setProceedCountdown] = useState(PROCEED_REMINDER_SECONDS);
 
   useEffect(() => {
     if (!showProceedReminder || proceedCountdown <= 0) return;
@@ -3305,7 +3306,7 @@ const RequestEventPage: React.FC = () => {
         });
 
         // Show the compliance reminder; user is taken to My Events once it is dismissed
-        setProceedCountdown(5);
+        setProceedCountdown(PROCEED_REMINDER_SECONDS);
         setShowProceedReminder(true);
       } else {
         throw new Error(lastResponse?.data?.message || 'Submission failed');
