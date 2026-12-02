@@ -1,10 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { 
+import {
   BookOpen,
   Calendar,
   Clock,
@@ -17,382 +14,520 @@ import {
   Phone,
   Mail,
   Eye,
-  AlertCircle,
-  Timer,
+  AlertTriangle,
+  Lightbulb,
   CalendarClock,
+  CalendarDays,
   MapPin,
-  UserCheck,
+  Wand2,
+  Crown,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Send,
+  Paperclip,
+  CheckSquare,
+  Timer,
+  ShieldCheck,
+  XCircle,
+  MessageCircle,
+  type LucideIcon,
 } from 'lucide-react';
+
+type Tone = 'blue' | 'green' | 'violet' | 'amber' | 'rose' | 'cyan' | 'slate' | 'emerald';
+
+interface GuideItem {
+  icon: LucideIcon;
+  tone: Tone;
+  title: string;
+  desc: string;
+}
+
+interface Callout {
+  kind: 'tip' | 'warning';
+  text: string;
+}
+
+interface GuideStep {
+  number: number;
+  title: string;
+  subtitle: string;
+  icon: LucideIcon;
+  tone: Tone;
+  items: GuideItem[];
+  callouts?: Callout[];
+}
+
+// Tailwind classes must be written out in full so they are not purged.
+const TONES: Record<Tone, { tile: string; text: string; ring: string }> = {
+  blue: { tile: 'bg-blue-50', text: 'text-blue-600', ring: 'ring-blue-100' },
+  green: { tile: 'bg-green-50', text: 'text-green-600', ring: 'ring-green-100' },
+  violet: { tile: 'bg-violet-50', text: 'text-violet-600', ring: 'ring-violet-100' },
+  amber: { tile: 'bg-amber-50', text: 'text-amber-600', ring: 'ring-amber-100' },
+  rose: { tile: 'bg-rose-50', text: 'text-rose-600', ring: 'ring-rose-100' },
+  cyan: { tile: 'bg-cyan-50', text: 'text-cyan-600', ring: 'ring-cyan-100' },
+  slate: { tile: 'bg-slate-100', text: 'text-slate-600', ring: 'ring-slate-200' },
+  emerald: { tile: 'bg-emerald-50', text: 'text-emerald-600', ring: 'ring-emerald-100' },
+};
+
+const steps: GuideStep[] = [
+  {
+    number: 1,
+    title: 'Event Details',
+    subtitle: 'Pick your event type, find a venue, and fill in the basics.',
+    icon: FileText,
+    tone: 'blue',
+    items: [
+      {
+        icon: Timer,
+        tone: 'green',
+        title: 'Simple Meeting',
+        desc: 'For small meetings. Attachments are only needed when the Governor attends, and you can tick "No departments needed" if you do not need any support.',
+      },
+      {
+        icon: Clock,
+        tone: 'blue',
+        title: 'Simple Event',
+        desc: 'Submit at least 7 days before the event date. Best for smaller, less complicated events.',
+      },
+      {
+        icon: CalendarClock,
+        tone: 'violet',
+        title: 'Complex Event',
+        desc: 'Submit at least 30 days before the event date. Use this when many people, departments, or resources are involved.',
+      },
+      {
+        icon: Wand2,
+        tone: 'violet',
+        title: 'Find a Venue',
+        desc: 'After choosing an event type, the Find a Venue window opens. Enter your number of participants and dates, then click "Find Suitable Venues" to see which rooms fit and are free.',
+      },
+      {
+        icon: Users,
+        tone: 'cyan',
+        title: 'Not sure how many participants to enter?',
+        desc: 'Click "View room capacities" under the Participants box to see every room and how many people it can hold. Use it as a guide for the number to type.',
+      },
+      {
+        icon: MapPin,
+        tone: 'rose',
+        title: 'Location',
+        desc: 'Choose one of the suggested venues, or switch to manual entry and type the venue yourself, for example "Bataan People\'s Center".',
+      },
+      {
+        icon: FileText,
+        tone: 'slate',
+        title: 'Title, Requestor & Description',
+        desc: 'Give your event a clear title, enter your full name as requestor, and describe the purpose and activities of the event.',
+      },
+      {
+        icon: Users,
+        tone: 'cyan',
+        title: 'Participants, VIP & VVIP',
+        desc: 'Enter the total number of attendees. VIP are local special guests; VVIP are foreign or international guests.',
+      },
+      {
+        icon: Crown,
+        tone: 'amber',
+        title: 'w/o Governor switch',
+        desc: 'Leave it OFF if the Governor will attend. You will then be required to upload an Event Briefer and a Program. Turn it ON if the Governor is not attending.',
+      },
+      {
+        icon: Eye,
+        tone: 'violet',
+        title: 'View Template',
+        desc: 'No Briefer or Program yet? Open the template, which is pre-filled with the details you entered, and use it as your guide.',
+      },
+    ],
+    callouts: [
+      {
+        kind: 'warning',
+        text: 'The calendar blocks dates that do not meet the lead time of your event type. Choose the type first, then pick your dates.',
+      },
+    ],
+  },
+  {
+    number: 2,
+    title: 'Attachments',
+    subtitle: 'Upload the documents that support your request.',
+    icon: Paperclip,
+    tone: 'green',
+    items: [
+      {
+        icon: Upload,
+        tone: 'green',
+        title: 'Supporting Files',
+        desc: 'Upload letters, proposals, photos, or any file that supports your request (PDF, DOC, DOCX, JPG, PNG and more). You can upload more than one file.',
+      },
+      {
+        icon: Crown,
+        tone: 'amber',
+        title: 'Governor attending?',
+        desc: 'Your Event Briefer and Program must be included. They help the Governor\'s office prepare.',
+      },
+    ],
+    callouts: [
+      {
+        kind: 'tip',
+        text: 'Simple Meetings only need attachments when the Governor attends. Simple and Complex events always need at least one attachment.',
+      },
+    ],
+  },
+  {
+    number: 3,
+    title: 'Tag Departments',
+    subtitle: 'Choose which offices will help with your event.',
+    icon: Building2,
+    tone: 'amber',
+    items: [
+      {
+        icon: Building2,
+        tone: 'blue',
+        title: 'Select Departments',
+        desc: 'Click every department you need support from, such as PGSO (Provincial General Services Office), PEO (Provincial Engineering Office) or PITO (Provincial Information Technology Office). You can select several.',
+      },
+      {
+        icon: Package,
+        tone: 'green',
+        title: 'Which one do I pick?',
+        desc: 'Chairs, tables, sound system or stage? Pick PGSO. Projector or technical support? Pick PITO. Choose every office that can help your event succeed.',
+      },
+      {
+        icon: MapPin,
+        tone: 'rose',
+        title: 'Custom location (outside PGB)',
+        desc: 'If your venue is outside the Provincial Government buildings, contact PGSO directly for anything you need there.',
+      },
+    ],
+  },
+  {
+    number: 4,
+    title: 'Requirements',
+    subtitle: 'Pick the items and quantities you need from each department.',
+    icon: CheckSquare,
+    tone: 'rose',
+    items: [
+      {
+        icon: CheckCircle2,
+        tone: 'green',
+        title: 'Requirements window',
+        desc: 'After tagging a department, a window shows the materials and equipment available for your event date, like chairs, tables and microphones.',
+      },
+      {
+        icon: Package,
+        tone: 'blue',
+        title: 'Select items and quantities',
+        desc: 'Tick what you need and enter how many, for example 50 chairs, 10 tables, 2 microphones. Quantities are what the department will prepare.',
+      },
+      {
+        icon: AlertTriangle,
+        tone: 'amber',
+        title: 'The window is empty?',
+        desc: 'The department has not listed materials for that date yet. Call or visit that office directly so they can help you manually.',
+      },
+    ],
+  },
+  {
+    number: 5,
+    title: 'Schedule',
+    subtitle: 'Set your dates and times, and add your contact details.',
+    icon: Calendar,
+    tone: 'cyan',
+    items: [
+      {
+        icon: Calendar,
+        tone: 'blue',
+        title: 'Start and end date & time',
+        desc: 'Choose when the event begins and finishes, for example 9:00 AM to 5:00 PM on the same day. Dates that break the lead time are disabled.',
+      },
+      {
+        icon: CalendarDays,
+        tone: 'violet',
+        title: 'Multi-day events',
+        desc: 'Add the extra days of your event. Each day can have its own times and its own requirements.',
+      },
+      {
+        icon: Phone,
+        tone: 'green',
+        title: 'Contact number',
+        desc: 'An active 11-digit mobile number starting with 09, for example 09XXXXXXXXX. Admins use it for follow-ups and confirmations.',
+      },
+      {
+        icon: Mail,
+        tone: 'rose',
+        title: 'Email address',
+        desc: 'A valid email address. Tagged departments will use it to reach you.',
+      },
+    ],
+  },
+  {
+    number: 6,
+    title: 'Ready to Submit',
+    subtitle: 'Review everything, then send your request.',
+    icon: Send,
+    tone: 'violet',
+    items: [
+      {
+        icon: Eye,
+        tone: 'violet',
+        title: 'Review your request',
+        desc: 'A summary shows everything you entered: details, attachments, departments, requirements, schedule and contact information. Read it carefully.',
+      },
+      {
+        icon: CheckCircle2,
+        tone: 'blue',
+        title: 'Fix anything wrong',
+        desc: 'Spot a mistake? Go back to that step and correct it before submitting.',
+      },
+      {
+        icon: Send,
+        tone: 'green',
+        title: 'Click Submit',
+        desc: 'Your request is sent to the admin team and recorded in the system.',
+      },
+      {
+        icon: Timer,
+        tone: 'amber',
+        title: 'Read the reminder',
+        desc: 'After submitting, an important reminder appears for 15 seconds. Please read it. It explains the next step, which is confirming your event (see Step 7).',
+      },
+    ],
+    callouts: [
+      {
+        kind: 'warning',
+        text: 'The Submit button stays locked while required items are missing. The "Cannot submit yet" box lists exactly what is left.',
+      },
+    ],
+  },
+  {
+    number: 7,
+    title: 'After Submitting: Confirm Your Event',
+    subtitle: 'Tell us your event is still happening. This keeps your booking.',
+    icon: ShieldCheck,
+    tone: 'emerald',
+    items: [
+      {
+        icon: MessageCircle,
+        tone: 'blue',
+        title: 'Coordinate with the PMO',
+        desc: 'Talk with the PMO and confirm whether your event will push through, at least 5 to 7 days before the event date.',
+      },
+      {
+        icon: CheckCircle2,
+        tone: 'emerald',
+        title: 'Click "Proceed with Event"',
+        desc: 'Open the My Events page and click the green "Proceed with Event" button on your event. Events waiting for your confirmation have a light amber card so they are easy to spot.',
+      },
+      {
+        icon: XCircle,
+        tone: 'rose',
+        title: 'No longer happening? Cancel it',
+        desc: 'If the event will not take place, cancel it from the event\'s menu in My Events so the venue and resources are freed up for others.',
+      },
+      {
+        icon: ShieldCheck,
+        tone: 'violet',
+        title: 'Only the Admin approves',
+        desc: 'Clicking Proceed tells the Admin you still intend to hold the event. It does not approve it. The Admin reviews your request and makes the final decision.',
+      },
+    ],
+    callouts: [
+      {
+        kind: 'warning',
+        text: 'If you do not confirm, the system automatically cancels your event 1 day before its scheduled date. This applies to events submitted from December 2, 2026 onward.',
+      },
+    ],
+  },
+];
 
 const RequestEventGuidePage: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(0);
 
-  const steps = [
-    {
-      number: 1,
-      title: 'Choose Event Type',
-      icon: Timer,
-      iconColor: 'text-purple-600',
-      items: [
-        { 
-          icon: Clock, 
-          iconColor: 'text-blue-600', 
-          title: 'Simple Event', 
-          desc: 'This type of event must be submitted at least 7 days before your event date. This means you need to plan ahead and submit your request one week early. Simple events are usually smaller or less complicated events.'
-        },
-        { 
-          icon: CalendarClock, 
-          iconColor: 'text-green-600', 
-          title: 'Complex Event', 
-          desc: 'This type of event must be submitted at least 30 days (one month) before your event date. Complex events need more time to prepare because they usually involve more people, departments, or resources. Make sure to submit early!'
-        },
-        { 
-          icon: AlertCircle, 
-          iconColor: 'text-amber-600', 
-          title: 'Important Note', 
-          desc: 'The system will not allow you to select dates that do not meet these requirements. For example, if you choose "Simple Event", you cannot pick a date that is only 5 days away. The calendar will block those dates automatically.'
-        }
-      ]
-    },
-    {
-      number: 2,
-      title: 'Event Details',
-      icon: FileText,
-      iconColor: 'text-blue-600',
-      items: [
-        { 
-          icon: FileText, 
-          iconColor: 'text-gray-600', 
-          title: 'Event Title', 
-          desc: 'Type the name of your event. Be clear and specific. For example: "Basic Basketball Coaching".'
-        },
-        { 
-          icon: UserCheck, 
-          iconColor: 'text-gray-600', 
-          title: 'Requestor', 
-          desc: 'Enter your full name only. This helps us know who is requesting the event. For example: "Juan Dela Cruz".'
-        },
-        { 
-          icon: MapPin, 
-          iconColor: 'text-red-600', 
-          title: 'Location', 
-          desc: 'Type where your event will take place. Be specific about the venue. For example: "Kagitingan Hall Pavilion" or "Bataan People Center".'
-        },
-        { 
-          icon: Calendar, 
-          iconColor: 'text-indigo-600', 
-          title: 'Start Date & Time', 
-          desc: 'Select when your event will begin. Choose both the date (example: January 15, 2025) and the time (example: 9:00 AM). Make sure this follows your event type requirement.'
-        },
-        { 
-          icon: Calendar, 
-          iconColor: 'text-indigo-600', 
-          title: 'End Date & Time', 
-          desc: 'Select when your event will finish. Choose the date and time when everything will be done. For example, if your event starts at 9:00 AM, it might end at 5:00 PM on the same day.'
-        },
-        { 
-          icon: Users, 
-          iconColor: 'text-cyan-600', 
-          title: 'Number of Participants', 
-          desc: 'Enter the total number of people who will attend your event. Count everyone including staff, guests, and attendees. For example: 150 people.'
-        },
-        { 
-          icon: Users, 
-          iconColor: 'text-purple-600', 
-          title: 'VIP Count', 
-          desc: 'Enter how many VIP (Very Important Person) guests will attend. These are local people or special guests. For example: 10 VIPs.'
-        },
-        { 
-          icon: Users, 
-          iconColor: 'text-pink-600', 
-          title: 'VVIP Count', 
-          desc: 'Enter how many VVIP (Very Very Important Person) guests will attend. These are foreign persons or international guests. For example: 2 VVIPs.'
-        },
-        { 
-          icon: UserCheck, 
-          iconColor: 'text-emerald-600', 
-          title: 'Governor Attendance Toggle', 
-          desc: 'Turn this switch ON if Governor Joet Garcia will attend your event. If the Governor is not attending, leave it OFF. This is important because it affects what documents you need to submit.'
-        },
-        { 
-          icon: Upload, 
-          iconColor: 'text-orange-600', 
-          title: 'Upload Documents (If Governor Attends)', 
-          desc: 'If you turned ON the Governor toggle, a pop-up window will appear. You must upload two files: (1) Event Briefer - a document explaining your event details, and (2) Program - the schedule or flow of your event. These files help the Governor prepare.'
-        },
-        { 
-          icon: Eye, 
-          iconColor: 'text-purple-600', 
-          title: 'View Template', 
-          desc: 'Click this button to see a template that is automatically filled with the information you entered. This is helpful if you don\'t have the Event Briefer or Program files yet. You can use this template as a guide or download it.'
-        },
-        { 
-          icon: FileText, 
-          iconColor: 'text-gray-600', 
-          title: 'Event Description', 
-          desc: 'Write a detailed explanation about your event. Include the purpose, activities, and any special information. For example: "This event is a basic basketball coaching program for youth development. It includes training sessions, drills, and practice games."'
-        }
-      ]
-    },
-    {
-      number: 3,
-      title: 'Attachments',
-      icon: Upload,
-      iconColor: 'text-green-600',
-      items: [
-        { 
-          icon: FileText, 
-          iconColor: 'text-gray-600', 
-          title: 'Supporting Files', 
-          desc: 'Upload any documents, images, or files that support your event request. These can be letters, proposals, photos, or any relevant files. Accepted file types include PDF, DOC, DOCX, JPG, PNG, and more. You can upload multiple files if needed.'
-        }
-      ]
-    },
-    {
-      number: 4,
-      title: 'Tag Departments',
-      icon: Building2,
-      iconColor: 'text-orange-600',
-      items: [
-        { 
-          icon: Building2, 
-          iconColor: 'text-blue-600', 
-          title: 'Select Departments', 
-          desc: 'Choose which departments you need help from. Click on the departments that will provide materials or services for your event. Common departments include: PGSO (Provincial General Services Office), PEO (Provincial Engineering Office), PITO (Provincial Information Technology Office), and others. You can select multiple departments.'
-        },
-        { 
-          icon: Package, 
-          iconColor: 'text-green-600', 
-          title: 'Example', 
-          desc: 'For example, if you need chairs, tables, sound system, or stage equipment, you should select PGSO from the list. If you need technical support or projectors, select PITO. Choose all departments that can help make your event successful.'
-        }
-      ]
-    },
-    {
-      number: 5,
-      title: 'Select Requirements',
-      icon: Package,
-      iconColor: 'text-pink-600',
-      items: [
-        { 
-          icon: CheckCircle2, 
-          iconColor: 'text-green-600', 
-          title: 'Requirements Modal Opens', 
-          desc: 'After you select a department, a pop-up window (modal) will appear. This window shows all the materials and equipment that the department has available for your specific event date. You will see a list of items like chairs, tables, microphones, etc.'
-        },
-        { 
-          icon: AlertCircle, 
-          iconColor: 'text-amber-600', 
-          title: 'What If The Modal Is Empty?', 
-          desc: 'If the pop-up window is empty or shows no items, it means the department has not yet added their available materials for that date. When this happens, you need to contact them directly. Call or visit the PGSO office, PEO office, PITO office, or whichever department you selected. They will help you manually.'
-        },
-        { 
-          icon: Package, 
-          iconColor: 'text-blue-600', 
-          title: 'Select Items and Quantities', 
-          desc: 'From the list of available items, click on what you need. For each item, enter how many you need. For example: 50 chairs, 10 tables, 2 microphones. Make sure you select the correct quantities so the department can prepare everything for your event.'
-        }
-      ]
-    },
-    {
-      number: 6,
-      title: 'Schedule Verification',
-      icon: Phone,
-      iconColor: 'text-cyan-600',
-      items: [
-        { 
-          icon: Phone, 
-          iconColor: 'text-green-600', 
-          title: 'Contact Number', 
-          desc: 'Enter your mobile phone number. Make sure it is correct and active. The admin team will call or text you for follow-ups, confirmations, or if they have questions about your event. Use this format: 09XX-XXX-XXXX.'
-        },
-        { 
-          icon: Mail, 
-          iconColor: 'text-blue-600', 
-          title: 'Email Address', 
-          desc: 'Enter your email address. Make sure it is correct. This is for tagged departments to contact you if they need to reach you. For example: juan.delacruz@bataan.gov.ph'
-        }
-      ]
-    },
-    {
-      number: 7,
-      title: 'Review & Submit',
-      icon: CheckCircle2,
-      iconColor: 'text-indigo-600',
-      items: [
-        { 
-          icon: Eye, 
-          iconColor: 'text-purple-600', 
-          title: 'Review Your Request', 
-          desc: 'Before submitting, a pop-up window will appear showing ALL the information you entered in the previous steps. This includes your event details, selected departments, requirements, attachments, and contact information. Take your time to read everything carefully.'
-        },
-        { 
-          icon: CheckCircle2, 
-          iconColor: 'text-blue-600', 
-          title: 'Verify Everything Is Correct', 
-          desc: 'Check each detail one by one. Make sure the event title, date, time, location, and all other information are correct. Verify that you selected the right departments and requirements. If you see any mistakes, you can go back and fix them before submitting.'
-        },
-        { 
-          icon: CheckCircle2, 
-          iconColor: 'text-green-600', 
-          title: 'Click Submit Button', 
-          desc: 'After you have verified that everything is correct, click the "Submit" button. This will send your event request to the admin team for review and approval. Once you click submit, your request is officially recorded in the system.'
-        },
-        { 
-          icon: CheckCircle2, 
-          iconColor: 'text-emerald-600', 
-          title: 'Success! Check My Events Page', 
-          desc: 'After submitting, you will see a success message. Your event request is now saved! You can view your event by going to the "My Events" page in the sidebar. There you can track the status of your request (pending, approved, or rejected) and see any updates or messages from the admin.'
-        }
-      ]
-    }
-  ];
-
-  const nextStep = () => {
-    if (currentStep < steps.length - 1) {
-      setCurrentStep(currentStep + 1);
-    }
-  };
-
-  const prevStep = () => {
-    if (currentStep > 0) {
-      setCurrentStep(currentStep - 1);
-    }
-  };
-
-  const currentStepData = steps[currentStep];
-  const StepIcon = currentStepData.icon;
+  const step = steps[currentStep];
+  const StepIcon = step.icon;
+  const stepTone = TONES[step.tone];
+  const progress = ((currentStep + 1) / steps.length) * 100;
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-6xl space-y-4">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white p-4 md:p-8">
+      <div className="mx-auto w-full max-w-6xl space-y-6">
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: -20 }}
+          initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center space-y-3"
+          className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         >
-          <div className="flex justify-center">
-            <div className="p-3 bg-muted rounded-xl">
-              <BookOpen className="w-10 h-10 text-foreground" />
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-900 text-white shadow-sm">
+              <BookOpen className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
+                How to Request an Event
+              </h1>
+              <p className="text-sm text-gray-500">A quick walkthrough from start to confirmation</p>
             </div>
           </div>
-          <h1 className="text-3xl font-bold">How to Request an Event</h1>
-          <p className="text-muted-foreground">
-            Step {currentStep + 1} of {steps.length}
-          </p>
-        </motion.div>
-
-        {/* Main Card with Animation */}
-        <div className="relative">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentStep}
-              initial={{ opacity: 0, x: 100 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -100 }}
-              transition={{ duration: 0.3 }}
-            >
-              <Card className="h-[600px] flex flex-col">
-                <CardHeader className="pb-4 flex-shrink-0 space-y-0">
-                  <div className="flex items-center gap-3">
-                    <Badge className="h-10 w-10 rounded-full flex items-center justify-center p-0 text-lg font-bold">
-                      {currentStepData.number}
-                    </Badge>
-                    <StepIcon className={`w-7 h-7 ${currentStepData.iconColor}`} />
-                  </div>
-                  <CardTitle className="text-2xl pt-3">{currentStepData.title}</CardTitle>
-                </CardHeader>
-                
-                <CardContent className="flex-1 overflow-hidden pt-0 pb-4">
-                  <ScrollArea className="h-full w-full">
-                    <div className="space-y-4 pr-4">
-                      {currentStepData.items.map((item, itemIndex) => {
-                        const ItemIcon = item.icon;
-                        
-                        return (
-                          <motion.div
-                            key={itemIndex}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: itemIndex * 0.1 }}
-                            className="flex gap-3 p-4 rounded-lg bg-muted/50 border border-border"
-                          >
-                            <ItemIcon className={`w-5 h-5 ${item.iconColor} flex-shrink-0 mt-0.5`} />
-                            <div className="flex-1 min-w-0">
-                              <p className="font-semibold text-sm mb-2">{item.title}</p>
-                              <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-                            </div>
-                          </motion.div>
-                        );
-                      })}
-                    </div>
-                  </ScrollArea>
-                </CardContent>
-              </Card>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* Navigation Buttons */}
-        <div className="flex items-center justify-between">
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={prevStep}
-            disabled={currentStep === 0}
-            className="gap-2"
-          >
-            <ChevronLeft className="w-5 h-5" />
-            Previous
-          </Button>
-
-          <div className="flex gap-2">
-            {steps.map((_, index) => (
-              <button
-                key={index}
-                onClick={() => setCurrentStep(index)}
-                className={`w-2 h-2 rounded-full transition-all ${
-                  index === currentStep 
-                    ? 'bg-primary w-8' 
-                    : 'bg-muted-foreground/30 hover:bg-muted-foreground/50'
-                }`}
+          <div className="w-full sm:w-56">
+            <div className="mb-1.5 flex justify-between text-xs font-medium text-gray-500">
+              <span>Step {currentStep + 1} of {steps.length}</span>
+              <span>{Math.round(progress)}%</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-gray-200">
+              <motion.div
+                className="h-full rounded-full bg-gray-900"
+                animate={{ width: `${progress}%` }}
+                transition={{ duration: 0.3 }}
               />
-            ))}
+            </div>
           </div>
-
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={nextStep}
-            disabled={currentStep === steps.length - 1}
-            className="gap-2"
-          >
-            Next
-            <ChevronRight className="w-5 h-5" />
-          </Button>
-        </div>
-
-        {/* Help Section */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-        >
-          <Card className="bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900">
-            <CardContent className="p-4 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-sm mb-1">Need Help?</p>
-                <p className="text-sm text-muted-foreground">
-                  If you have questions, contact the <strong>Event Committee Admin</strong>.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
         </motion.div>
+
+        <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+          {/* Stepper */}
+          <nav className="lg:sticky lg:top-6 lg:self-start">
+            <ol className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+              {steps.map((s, i) => {
+                const active = i === currentStep;
+                const done = i < currentStep;
+                const SIcon = s.icon;
+                return (
+                  <li key={s.number} className="shrink-0">
+                    <button
+                      onClick={() => setCurrentStep(i)}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                        active
+                          ? 'bg-white shadow-sm ring-1 ring-gray-200'
+                          : 'hover:bg-white/70'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                          active
+                            ? 'bg-gray-900 text-white'
+                            : done
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-gray-100 text-gray-500'
+                        }`}
+                      >
+                        {done ? <CheckCircle2 className="h-4 w-4" /> : s.number}
+                      </span>
+                      <span className="hidden min-w-0 items-center gap-2 lg:flex">
+                        <SIcon className={`h-4 w-4 shrink-0 ${active ? 'text-gray-900' : 'text-gray-400'}`} />
+                        <span className={`truncate text-sm ${active ? 'font-semibold text-gray-900' : 'text-gray-600'}`}>
+                          {s.title.split(':')[0]}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          {/* Content */}
+          <div className="min-w-0">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentStep}
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -24 }}
+                transition={{ duration: 0.2 }}
+                className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm md:p-8"
+              >
+                {/* Step hero */}
+                <div className="flex items-start gap-4">
+                  <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ring-1 ${stepTone.tile} ${stepTone.ring}`}>
+                    <StepIcon className={`h-7 w-7 ${stepTone.text}`} />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                      Step {step.number}
+                    </p>
+                    <h2 className="text-xl font-bold text-gray-900 md:text-2xl">{step.title}</h2>
+                    <p className="mt-1 text-sm text-gray-500">{step.subtitle}</p>
+                  </div>
+                </div>
+
+                {/* Callouts */}
+                {step.callouts?.map((c, i) => (
+                  <div
+                    key={i}
+                    className={`mt-6 flex items-start gap-3 rounded-2xl border p-4 text-sm ${
+                      c.kind === 'warning'
+                        ? 'border-amber-200 bg-amber-50 text-amber-900'
+                        : 'border-blue-200 bg-blue-50 text-blue-900'
+                    }`}
+                  >
+                    {c.kind === 'warning' ? (
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    ) : (
+                      <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                    )}
+                    <p className="leading-relaxed">{c.text}</p>
+                  </div>
+                ))}
+
+                {/* Items */}
+                <div className="mt-6 grid gap-3 md:grid-cols-2">
+                  {step.items.map((item, i) => {
+                    const ItemIcon = item.icon;
+                    const t = TONES[item.tone];
+                    return (
+                      <motion.div
+                        key={item.title}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.04 }}
+                        className="flex gap-3 rounded-2xl border border-gray-100 bg-gray-50/60 p-4"
+                      >
+                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${t.tile}`}>
+                          <ItemIcon className={`h-4 w-4 ${t.text}`} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-gray-900">{item.title}</p>
+                          <p className="mt-1 text-sm leading-relaxed text-gray-600">{item.desc}</p>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+
+                {/* Navigation */}
+                <div className="mt-8 flex items-center justify-between">
+                  <Button
+                    variant="outline"
+                    onClick={() => setCurrentStep((s) => Math.max(0, s - 1))}
+                    disabled={currentStep === 0}
+                    className="gap-2 rounded-full"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </Button>
+                  <Button
+                    onClick={() => setCurrentStep((s) => Math.min(steps.length - 1, s + 1))}
+                    disabled={currentStep === steps.length - 1}
+                    className="gap-2 rounded-full"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Help */}
+            <div className="mt-4 flex items-start gap-3 rounded-2xl border border-gray-100 bg-white p-4 text-sm shadow-sm">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50">
+                <MessageCircle className="h-4 w-4 text-amber-600" />
+              </div>
+              <p className="text-gray-600">
+                <span className="font-semibold text-gray-900">Need help?</span> Contact the{' '}
+                <strong>Event Committee Admin</strong> and they will guide you.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
