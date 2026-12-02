@@ -5479,10 +5479,21 @@ const MyEventsPage: React.FC = () => {
                 </Badge>
               );
 
+              // Pending "Proceed with Event" confirmation (only events created on/after the rule start)
+              const needsProceed =
+                (event.status === 'submitted' || event.status === 'approved') &&
+                event.dynamicStatus !== 'completed' &&
+                new Date(event.createdAt) >= new Date('2026-12-02T00:00:00+08:00') &&
+                !event.proceedConfirmed;
+
               return (
                 <div
                   key={event._id}
-                  className="group rounded-2xl border border-gray-100 bg-white p-4 md:p-5 transition-all hover:border-gray-200 hover:shadow-[0_2px_12px_rgba(0,0,0,0.04)]"
+                  className={`group rounded-2xl border p-4 md:p-5 transition-all hover:shadow-[0_2px_12px_rgba(0,0,0,0.04)] ${
+                    needsProceed
+                      ? 'border-amber-200 bg-amber-50/70 hover:border-amber-300'
+                      : 'border-gray-100 bg-white hover:border-gray-200'
+                  }`}
                 >
                   <div className="flex items-start gap-4">
                     {/* Date tile */}
