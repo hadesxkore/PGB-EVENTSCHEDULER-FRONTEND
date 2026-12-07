@@ -166,9 +166,19 @@ import {
   Info,
   Ban,
   Phone,
-  Mail
+  Mail,
+  LayoutGrid,
+  Table2
 
 } from 'lucide-react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 import {
   Sheet,
@@ -944,6 +954,23 @@ const MyEventsPage: React.FC = () => {
   const [showCustomInput, setShowCustomInput] = useState(false);
 
   const [visibleCount, setVisibleCount] = useState(20);
+
+  // Grid (cards) or Table layout - remembered per browser
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>(() => {
+    try {
+      return localStorage.getItem('myEventsViewMode') === 'table' ? 'table' : 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
+  const changeViewMode = (mode: 'grid' | 'table') => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('myEventsViewMode', mode);
+    } catch {
+      /* ignore */
+    }
+  };
   const [showCancelEventModal, setShowCancelEventModal] = useState(false);
   const [showEditRequirementModal, setShowEditRequirementModal] = useState(false);
   const [showEventModal, setShowEventModal] = useState(false);
@@ -5324,6 +5351,47 @@ const MyEventsPage: React.FC = () => {
 
 
 
+  // "..." menu shared by the grid cards and the table rows
+  const renderEventActionsMenu = (event: any) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-gray-400 hover:text-gray-900">
+          <MoreHorizontal className="w-4 h-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="text-xs">
+        <DropdownMenuItem onClick={() => handleEditEvent(event)} disabled={event.status === 'completed' || event.dynamicStatus === 'completed'}>
+          <Edit className="w-3.5 h-3.5 mr-2" />
+          Edit Schedule
+        </DropdownMenuItem>
+        {(event.status === 'submitted' || event.status === 'approved') && event.dynamicStatus !== 'completed' && (
+          <DropdownMenuItem onClick={() => handleEditEventDetails(event)}>
+            <Edit className="w-3.5 h-3.5 mr-2" />
+            Edit Details / Files
+          </DropdownMenuItem>
+        )}
+        {(event.status === 'submitted' || event.status === 'approved') && (
+          <DropdownMenuItem onClick={() => handleOpenAddDepartments(event)}>
+            <Plus className="w-3.5 h-3.5 mr-2" />
+            Add More Departments
+          </DropdownMenuItem>
+        )}
+        {(event.status === 'submitted' || event.status === 'approved' || event.status === 'ongoing') && (
+          <DropdownMenuItem onClick={() => handleOpenCancelEvent(event)}>
+            <XCircle className="w-3.5 h-3.5 mr-2" />
+            Cancel Event
+          </DropdownMenuItem>
+        )}
+        {(event.status === 'draft' || event.status === 'rejected' || event.status === 'cancelled') && (
+          <DropdownMenuItem onClick={() => handleDeleteEvent(event._id)}>
+            <Trash2 className="w-3.5 h-3.5 mr-2" />
+            Delete Event
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   return (
 
     <div className="w-full px-4 py-6 md:px-8 lg:px-10 md:py-8 space-y-6">
@@ -5384,6 +5452,28 @@ const MyEventsPage: React.FC = () => {
             <SelectItem value="title">Title (A-Z)</SelectItem>
           </SelectContent>
         </Select>
+
+        {/* View toggle */}
+        <div className="inline-flex shrink-0 items-center rounded-xl bg-gray-100 p-1" role="tablist" aria-label="View mode">
+          {([
+            { key: 'grid', label: 'Grid', Icon: LayoutGrid },
+            { key: 'table', label: 'Table', Icon: Table2 },
+          ] as const).map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={viewMode === key}
+              onClick={() => changeViewMode(key)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                viewMode === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Status filter chips */}
@@ -5463,7 +5553,7 @@ const MyEventsPage: React.FC = () => {
           </div>
         ) : (
           <>
-            {visibleEvents.map((event) => {
+            {viewMode === 'grid' && visibleEvents.map((event) => {
               const statusInfo = getStatusInfo(event.dynamicStatus);
               const startD = new Date(event.startDate);
               const multiDay = event.startDate !== event.endDate;
@@ -5642,43 +5732,7 @@ const MyEventsPage: React.FC = () => {
                           </h3>
                         </div>
 
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-gray-400 hover:text-gray-900">
-                              <MoreHorizontal className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="text-xs">
-                            <DropdownMenuItem onClick={() => handleEditEvent(event)} disabled={event.status === 'completed' || event.dynamicStatus === 'completed'}>
-                              <Edit className="w-3.5 h-3.5 mr-2" />
-                              Edit Schedule
-                            </DropdownMenuItem>
-                            {(event.status === 'submitted' || event.status === 'approved') && event.dynamicStatus !== 'completed' && (
-                              <DropdownMenuItem onClick={() => handleEditEventDetails(event)}>
-                                <Edit className="w-3.5 h-3.5 mr-2" />
-                                Edit Details / Files
-                              </DropdownMenuItem>
-                            )}
-                            {(event.status === 'submitted' || event.status === 'approved') && (
-                              <DropdownMenuItem onClick={() => handleOpenAddDepartments(event)}>
-                                <Plus className="w-3.5 h-3.5 mr-2" />
-                                Add More Departments
-                              </DropdownMenuItem>
-                            )}
-                            {(event.status === 'submitted' || event.status === 'approved' || event.status === 'ongoing') && (
-                              <DropdownMenuItem onClick={() => handleOpenCancelEvent(event)}>
-                                <XCircle className="w-3.5 h-3.5 mr-2" />
-                                Cancel Event
-                              </DropdownMenuItem>
-                            )}
-                            {(event.status === 'draft' || event.status === 'rejected' || event.status === 'cancelled') && (
-                              <DropdownMenuItem onClick={() => handleDeleteEvent(event._id)}>
-                                <Trash2 className="w-3.5 h-3.5 mr-2" />
-                                Delete Event
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        {renderEventActionsMenu(event)}
                       </div>
 
                       {/* Meta */}
@@ -5744,6 +5798,193 @@ const MyEventsPage: React.FC = () => {
                 </div>
               );
             })}
+
+            {/* ── Table view ── */}
+            {viewMode === 'table' && (
+              <div className="col-span-full overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-b border-gray-100 bg-gray-50/80 hover:bg-gray-50/80">
+                      <TableHead className="h-11 pl-5 text-xs font-semibold uppercase tracking-wide text-gray-500">Event</TableHead>
+                      <TableHead className="h-11 text-xs font-semibold uppercase tracking-wide text-gray-500">Schedule</TableHead>
+                      <TableHead className="hidden h-11 text-xs font-semibold uppercase tracking-wide text-gray-500 lg:table-cell">Location</TableHead>
+                      <TableHead className="h-11 text-xs font-semibold uppercase tracking-wide text-gray-500">Status</TableHead>
+                      <TableHead className="hidden h-11 text-center text-xs font-semibold uppercase tracking-wide text-gray-500 xl:table-cell">Guests</TableHead>
+                      <TableHead className="hidden h-11 text-center text-xs font-semibold uppercase tracking-wide text-gray-500 xl:table-cell">Depts</TableHead>
+                      <TableHead className="h-11 pr-4 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visibleEvents.map((event: any) => {
+                      const statusInfo = getStatusInfo(event.dynamicStatus);
+                      const startD = new Date(event.startDate);
+                      const multiDay = event.startDate !== event.endDate;
+                      const updates = getTaggedUpdatesCount(event);
+                      const locationText = event.locations && event.locations.length > 1
+                        ? event.locations.join(' + ')
+                        : event.location;
+                      const needsProceed =
+                        (event.status === 'submitted' || event.status === 'approved') &&
+                        event.dynamicStatus !== 'completed' &&
+                        new Date(event.createdAt) >= new Date('2026-12-02T00:00:00+08:00') &&
+                        !event.proceedConfirmed;
+                      const canProceedInfo =
+                        (event.status === 'submitted' || event.status === 'approved') &&
+                        event.dynamicStatus !== 'completed' &&
+                        new Date(event.createdAt) >= new Date('2026-12-02T00:00:00+08:00');
+
+                      return (
+                        <TableRow
+                          key={event._id}
+                          onClick={() => handleViewEvent(event)}
+                          className={`group cursor-pointer border-b border-gray-50 transition-colors ${
+                            needsProceed ? 'bg-amber-50/70 hover:bg-amber-50' : 'hover:bg-gray-50/70'
+                          }`}
+                        >
+                          {/* Event */}
+                          <TableCell className="py-3.5 pl-5 align-middle">
+                            <div className="flex items-center gap-3">
+                              <div className="w-11 shrink-0 rounded-lg bg-gray-100 py-1 text-center">
+                                <p className="text-[10px] font-semibold uppercase leading-none text-gray-500">
+                                  {format(startD, 'MMM')}
+                                </p>
+                                <p className="mt-0.5 text-base font-semibold leading-none text-gray-900">
+                                  {format(startD, 'dd')}
+                                </p>
+                              </div>
+                              <div className="min-w-0">
+                                <p className="max-w-[260px] truncate text-sm font-semibold text-gray-900" title={event.eventTitle}>
+                                  {event.eventTitle}
+                                </p>
+                                <p className="mt-0.5 truncate text-xs text-gray-500 lg:hidden">{locationText}</p>
+                                {needsProceed && (
+                                  <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                    <AlertCircle className="h-3 w-3" />
+                                    Needs your confirmation
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </TableCell>
+
+                          {/* Schedule */}
+                          <TableCell className="py-3.5 align-middle">
+                            <p className="whitespace-nowrap text-sm text-gray-800">
+                              {multiDay
+                                ? `${format(startD, 'MMM dd')} – ${format(new Date(event.endDate), 'MMM dd')}`
+                                : format(startD, 'EEE, MMM dd')}
+                            </p>
+                            <p className="mt-0.5 whitespace-nowrap text-xs text-gray-500">
+                              {formatTime(event.startTime)} – {formatTime(event.endTime)}
+                            </p>
+                          </TableCell>
+
+                          {/* Location */}
+                          <TableCell className="hidden py-3.5 align-middle lg:table-cell">
+                            <div className="flex max-w-[240px] items-center gap-1.5 text-sm text-gray-700">
+                              <MapPin className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+                              <span className="truncate" title={locationText}>{locationText}</span>
+                            </div>
+                          </TableCell>
+
+                          {/* Status */}
+                          <TableCell className="py-3.5 align-middle">
+                            <div className="flex flex-col items-start gap-1.5">
+                              <Badge
+                                variant={statusInfo.variant}
+                                title={
+                                  (event.status === 'rejected' || event.status === 'cancelled') && event.reason
+                                    ? `Reason: ${event.reason}`
+                                    : undefined
+                                }
+                                className={`gap-1 text-xs font-medium ${statusInfo.className || ''}`}
+                              >
+                                {statusInfo.icon}
+                                {statusInfo.label}
+                              </Badge>
+                              {canProceedInfo && event.proceedConfirmed && (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                                  <CheckCircle className="h-3 w-3" />
+                                  Proceeding
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+
+                          {/* Guests */}
+                          <TableCell className="hidden py-3.5 text-center align-middle text-sm text-gray-700 xl:table-cell">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Users className="h-3.5 w-3.5 text-gray-400" />
+                              {event.participants}
+                            </span>
+                          </TableCell>
+
+                          {/* Departments */}
+                          <TableCell className="hidden py-3.5 text-center align-middle text-sm text-gray-700 xl:table-cell">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Building2 className="h-3.5 w-3.5 text-gray-400" />
+                              {event.taggedDepartments.length}
+                            </span>
+                          </TableCell>
+
+                          {/* Actions */}
+                          <TableCell className="py-3.5 pr-4 align-middle" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center justify-end gap-1">
+                              {needsProceed && (
+                                <Button
+                                  size="sm"
+                                  disabled={proceedingEventId === event._id}
+                                  onClick={() => handleProceedWithEvent(event)}
+                                  className="h-8 gap-1.5 rounded-full bg-emerald-600 px-3 text-xs text-white hover:bg-emerald-700"
+                                >
+                                  {proceedingEventId === event._id
+                                    ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    : <CheckCircle className="h-3.5 w-3.5" />}
+                                  Proceed
+                                </Button>
+                              )}
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Details"
+                                onClick={() => handleViewEvent(event)}
+                                className="h-8 w-8 text-gray-500 hover:text-gray-900"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Requirements"
+                                onClick={() => handleShowDepartments(event)}
+                                className="relative h-8 w-8 text-gray-500 hover:text-gray-900"
+                              >
+                                <Building2 className="h-4 w-4" />
+                                {updates > 0 && !viewedTaggedRequirementsEvents.has(event._id) && (
+                                  <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] text-white">
+                                    {updates > 99 ? '99+' : updates}
+                                  </span>
+                                )}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Files"
+                                onClick={() => handleShowFiles(event)}
+                                className="h-8 w-8 text-gray-500 hover:text-gray-900"
+                              >
+                                <Paperclip className="h-4 w-4" />
+                              </Button>
+                              {renderEventActionsMenu(event)}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
 
             {filteredAndSortedEvents.length > visibleCount && (
               <div className="flex justify-center pt-2">
