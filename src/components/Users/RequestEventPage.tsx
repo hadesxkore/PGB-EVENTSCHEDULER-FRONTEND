@@ -3966,6 +3966,12 @@ const RequestEventPage: React.FC = () => {
           'Pavilion - Kagitingan Hall - Section C',
         ];
         return KAGITINGAN_SECTIONS.every((s) => doc.locationNames.includes(s));
+      }) || allLocReqs.find((doc: any) => {
+        // Last fallback: the stand-alone "Kagitingan Hall (Entire)" entry (e.g. 300 chairs)
+        if (Array.isArray(doc.locationNames)) {
+          return doc.locationNames.length === 1 && /Kagitingan.*Entire/i.test(doc.locationNames[0]);
+        }
+        return /Kagitingan.*Entire/i.test(doc.locationName || '');
       });
 
       // Total shared chair pool
