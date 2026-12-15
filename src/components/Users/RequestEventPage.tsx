@@ -3794,6 +3794,12 @@ const RequestEventPage: React.FC = () => {
       .map((d) => d.toDateString());
   };
 
+  // The plain "Pavilion - Kalayaan Ballroom" duplicates the "(Entire)" entry. In the Find a Venue
+  // modal we keep only the "(Entire)" one - but only if it actually exists, so nothing disappears.
+  const isDuplicateKalayaanBallroom = (name: string): boolean =>
+    /^Pavilion\s-\sKalayaan\sBallroom$/i.test(name.trim()) &&
+    locationData.some((l) => /^Pavilion\s-\sKalayaan\sBallroom\s\(Entire\)$/i.test(l.name.trim()));
+
   // Load the list of rooms with their capacity (participants) so users know what number to enter.
   const loadRoomCapacities = async () => {
     setLoadingRoomCapacities(true);
@@ -3825,6 +3831,7 @@ const RequestEventPage: React.FC = () => {
       const rows: { name: string; capacity: number | null; label: string }[] = [];
       locationData.filter((l) => !l.isCustom).forEach((loc) => {
         if (/Pavilion.*Kalayaan.*Section [ABC]$/i.test(loc.name)) return;
+        if (isDuplicateKalayaanBallroom(loc.name)) return;
         if (/Pavilion.*Kagitingan.*Section [ABC]$/i.test(loc.name)) {
           rows.push({ name: loc.name, capacity: null, label: 'approx 50–100 participants' });
           return;
@@ -4029,6 +4036,8 @@ const RequestEventPage: React.FC = () => {
         if (/4th Flr\. Conference Room/.test(loc.name)) return;
         if (/Pavilion.*Kagitingan.*Section [ABC]$/i.test(loc.name)) return;
         if (/Pavilion.*Kalayaan.*Section [ABC]$/i.test(loc.name)) return;
+        // Duplicate of "Pavilion - Kalayaan Ballroom (Entire)" - keep only the (Entire) one
+        if (isDuplicateKalayaanBallroom(loc.name)) return;
 
         // Only Kagitingan Hall uses the shared remaining pool.
         // Kalayaan Ballroom is a standalone room with its own 250 Tiffany chairs!
