@@ -22,10 +22,13 @@ export const getPavilionSoundSystemMaxQuantity = (
 
   if (locList.length === 0) return defaultQty;
 
+  // For Kagitingan Hall the Sound System count is capped by the number of sections booked,
+  // but the quantity configured by PGSO in Manage Locations (defaultQty) is respected when it is
+  // lower. e.g. PGSO sets Sound System = 1 for every combination, so it stays 1 for Entire.
   const isKagitingan = locList.some((l) => l.includes('Kagitingan'));
   if (isKagitingan) {
     if (locList.some((l) => l.includes('Entire'))) {
-      return 3;
+      return Math.min(defaultQty, 3);
     }
     const kagitinganSections = new Set<string>();
     locList.forEach((l) => {
@@ -37,7 +40,8 @@ export const getPavilionSoundSystemMaxQuantity = (
       }
     });
     const sectionCount = kagitinganSections.size;
-    return sectionCount > 0 ? Math.min(sectionCount, 3) : 1;
+    const maxBySections = sectionCount > 0 ? Math.min(sectionCount, 3) : 1;
+    return Math.max(1, Math.min(defaultQty, maxBySections));
   }
 
   const isPavilion = locList.some((l) => l.toLowerCase().includes('pavilion'));
