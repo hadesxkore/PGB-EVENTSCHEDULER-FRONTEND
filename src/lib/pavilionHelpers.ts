@@ -52,3 +52,40 @@ export const getPavilionSoundSystemMaxQuantity = (
 
   return defaultQty;
 };
+
+const sumChairs = (doc: any): number =>
+  Array.isArray(doc?.requirements)
+    ? doc.requirements
+        .filter((r: any) => typeof r?.name === 'string' && /chair/i.test(r.name))
+        .reduce((sum: number, r: any) => sum + (Number(r.quantity) || 0), 0)
+    : 0;
+
+/**
+ * Finds the requirement entry that holds the shared Pavilion chair/table pool.
+ * Tries, in order: an entry grouping all Pavilion locations, an entry grouping the three
+ * Kagitingan sections, then the stand-alone "Kagitingan Hall (Entire)" entry.
+ * The first candidate that actually contains chairs wins, so an emptied/renamed group
+ * entry does not make the pool disappear.
+ */
+export const findPavilionPoolDoc = (allLocReqs: any[]): any | undefined => {
+  const SECTIONS = [
+    'Pavilion - Kagitingan Hall - Section A',
+    'Pavilion - Kagitingan Hall - Section B',
+    'Pavilion - Kagitingan Hall - Section C',
+  ];
+  const hasNames = (doc: any): doc is { locationNames: string[] } => Array.isArray(doc?.locationNames);
+
+  const candidates = [
+    ...allLocReqs.filter(
+      (doc) => hasNames(doc) && [...SECTIONS, 'Pavilion - Kalayaan Ballroom'].every((l) => doc.locationNames.includes(l))
+    ),
+    ...allLocReqs.filter((doc) => hasNames(doc) && SECTIONS.every((s) => doc.locationNames.includes(s))),
+    ...allLocReqs.filter((doc) =>
+      hasNames(doc)
+        ? doc.locationNames.length === 1 && /Kagitingan.*Entire/i.test(doc.locationNames[0])
+        : /Kagitingan.*Entire/i.test(doc?.locationName || '')
+    ),
+  ];
+
+  return candidates.find((doc) => sumChairs(doc) > 0) || candidates[0];
+};

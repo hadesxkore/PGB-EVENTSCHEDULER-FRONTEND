@@ -38,7 +38,7 @@ import {
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
-import { getPavilionSoundSystemMaxQuantity } from '@/lib/pavilionHelpers';
+import { getPavilionSoundSystemMaxQuantity, findPavilionPoolDoc } from '@/lib/pavilionHelpers';
 import {
   FileText,
   Paperclip,
@@ -1276,13 +1276,7 @@ const RequestEventPage: React.FC = () => {
         'Pavilion - Kalayaan Ballroom',
       ];
 
-      const pavilionOverallDoc = allLocReqs.find((doc: any) => {
-        if (!doc.locationNames || !Array.isArray(doc.locationNames)) return false;
-        return ALL_PAVILION_LOCATIONS.every((l) => doc.locationNames.includes(l));
-      }) || allLocReqs.find((doc: any) => {
-        if (!doc.locationNames || !Array.isArray(doc.locationNames)) return false;
-        return ALL_PAVILION_LOCATIONS.slice(0, 3).every((s) => doc.locationNames.includes(s));
-      });
+      const pavilionOverallDoc = findPavilionPoolDoc(allLocReqs);
 
       if (!pavilionOverallDoc || !Array.isArray(pavilionOverallDoc.requirements)) return;
       const allRequirements = pavilionOverallDoc.requirements;
@@ -3953,26 +3947,7 @@ const RequestEventPage: React.FC = () => {
         'Pavilion - Kalayaan Ballroom',
       ];
 
-      const pavilionOverallDoc = allLocReqs.find((doc: any) => {
-        if (!doc.locationNames || !Array.isArray(doc.locationNames)) return false;
-        // A doc that covers ALL Pavilion locations (the master pool doc)
-        return ALL_PAVILION_LOCATIONS.every((l) => doc.locationNames.includes(l));
-      }) || allLocReqs.find((doc: any) => {
-        // Fallback: a doc that covers at least the 3 Kagitingan sections
-        if (!doc.locationNames || !Array.isArray(doc.locationNames)) return false;
-        const KAGITINGAN_SECTIONS = [
-          'Pavilion - Kagitingan Hall - Section A',
-          'Pavilion - Kagitingan Hall - Section B',
-          'Pavilion - Kagitingan Hall - Section C',
-        ];
-        return KAGITINGAN_SECTIONS.every((s) => doc.locationNames.includes(s));
-      }) || allLocReqs.find((doc: any) => {
-        // Last fallback: the stand-alone "Kagitingan Hall (Entire)" entry (e.g. 300 chairs)
-        if (Array.isArray(doc.locationNames)) {
-          return doc.locationNames.length === 1 && /Kagitingan.*Entire/i.test(doc.locationNames[0]);
-        }
-        return /Kagitingan.*Entire/i.test(doc.locationName || '');
-      });
+      const pavilionOverallDoc = findPavilionPoolDoc(allLocReqs);
 
       // Total shared chair pool
       const pavilionPoolChairs = (() => {

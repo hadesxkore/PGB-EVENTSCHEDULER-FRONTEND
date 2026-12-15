@@ -7,7 +7,7 @@ import axios from 'axios';
 import { toast } from 'sonner';
 
 import { format } from 'date-fns';
-import { getPavilionSoundSystemMaxQuantity } from '@/lib/pavilionHelpers';
+import { getPavilionSoundSystemMaxQuantity, findPavilionPoolDoc } from '@/lib/pavilionHelpers';
 import { getGlobalSocket, useSocket } from '@/hooks/useSocket';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -2505,24 +2505,7 @@ const MyEventsPage: React.FC = () => {
         'Pavilion - Kalayaan Ballroom',
       ];
 
-      const pavilionOverallDoc = allLocReqs.find((doc: any) => {
-        if (!doc.locationNames || !Array.isArray(doc.locationNames)) return false;
-        return ALL_PAVILION_LOCATIONS.every((l) => doc.locationNames.includes(l));
-      }) || allLocReqs.find((doc: any) => {
-        if (!doc.locationNames || !Array.isArray(doc.locationNames)) return false;
-        const KAGITINGAN_SECTIONS = [
-          'Pavilion - Kagitingan Hall - Section A',
-          'Pavilion - Kagitingan Hall - Section B',
-          'Pavilion - Kagitingan Hall - Section C',
-        ];
-        return KAGITINGAN_SECTIONS.every((s) => doc.locationNames.includes(s));
-      }) || allLocReqs.find((doc: any) => {
-        // Last fallback: the stand-alone "Kagitingan Hall (Entire)" entry (e.g. 300 chairs)
-        if (Array.isArray(doc.locationNames)) {
-          return doc.locationNames.length === 1 && /Kagitingan.*Entire/i.test(doc.locationNames[0]);
-        }
-        return /Kagitingan.*Entire/i.test(doc.locationName || '');
-      });
+      const pavilionOverallDoc = findPavilionPoolDoc(allLocReqs);
 
       const pavilionPoolChairs = (() => {
         if (!pavilionOverallDoc || !Array.isArray(pavilionOverallDoc.requirements)) return 0;
